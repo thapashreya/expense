@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node -e \"const fs=require('fs'); try{fs.cpSync('dist', '../dist', {recursive:true, force:true})}catch(e){}\"",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
