@@ -1,40 +1,57 @@
+
 import axios from 'axios';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
+  : '/api';
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Normalize errors so callers always get `error.message`
+// Normalize errors
 api.interceptors.response.use(
   (res) => res,
   (err) => {
     const message =
-      err.response?.data?.message || err.message || 'Something went wrong. Please try again.';
+      err.response?.data?.message ||
+      err.message ||
+      'Something went wrong. Please try again.';
     const error = new Error(message);
     error.status = err.response?.status;
     return Promise.reject(error);
   },
 );
 
-// Keep the existing fetch-based helper for backward-compat (auth context uses it)
+// Fetch-based helper
 export async function apiRequest(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+
+  const response = await fetch(`${API_BASE_URL}${cleanPath}`, {
     ...options,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
+
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    const error = new Error(data.message || 'Something went wrong. Please try again.');
+    const error = new Error(
+      data.message || 'Something went wrong. Please try again.'
+    );
     error.status = response.status;
     throw error;
   }
+
   return data;
 }
 
-/* ─── Income ──────────────────────────────────────────────────── */
+/* Income */
 export const incomeApi = {
   getAll: () => api.get('/transactions/income').then((r) => r.data.income),
   create: (payload) => api.post('/transactions/income', payload).then((r) => r.data.income),
@@ -43,7 +60,7 @@ export const incomeApi = {
   remove: (id) => api.delete(`/transactions/income/${id}`),
 };
 
-/* ─── Expenses ────────────────────────────────────────────────── */
+/* Expenses */
 export const expenseApi = {
   getAll: () => api.get('/transactions/expenses').then((r) => r.data.expenses),
   create: (payload) => api.post('/transactions/expenses', payload).then((r) => r.data.expense),
@@ -52,12 +69,12 @@ export const expenseApi = {
   remove: (id) => api.delete(`/transactions/expenses/${id}`),
 };
 
-/* ─── Dashboard summary ───────────────────────────────────────── */
+/* Dashboard summary */
 export const summaryApi = {
   get: () => api.get('/transactions/summary').then((r) => r.data),
 };
 
-/* ─── Reports (deep analytics) ───────────────────────────────── */
+/* Reports */
 export const reportsApi = {
   get: (months = 12) =>
     api.get(`/transactions/reports?months=${months}`).then((r) => r.data),
